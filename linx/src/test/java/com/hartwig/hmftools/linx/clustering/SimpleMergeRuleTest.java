@@ -18,6 +18,7 @@ import static com.hartwig.hmftools.linx.utils.SvTestUtils.setAssembledLinkInfo;
 
 import static org.junit.Assert.assertEquals;
 
+import static junit.framework.TestCase.assertFalse;
 import static junit.framework.TestCase.assertNotNull;
 import static junit.framework.TestCase.assertTrue;
 
@@ -35,6 +36,28 @@ import org.junit.Test;
 
 public class SimpleMergeRuleTest
 {
+    @Test
+    public void testDistinctDelDupCutoffLengths()
+    {
+        LinxTester tester = new LinxTester();
+
+        SvVarData deletion = createDel(tester.nextVarId(), "1", 1_000, 201_000);
+        SvVarData duplication = createDup(tester.nextVarId(), "1", 1_000_000, 1_200_000);
+        tester.AllVariants.add(deletion);
+        tester.AllVariants.add(duplication);
+
+        tester.preClusteringInit();
+        tester.Analyser.getState().setCutoffLengths(300_000, 100_000);
+        tester.Analyser.clusterAndAnalyse();
+
+        SvCluster deletionCluster = tester.findClusterWithSVs(Lists.newArrayList(deletion));
+        SvCluster duplicationCluster = tester.findClusterWithSVs(Lists.newArrayList(duplication));
+        assertNotNull(deletionCluster);
+        assertNotNull(duplicationCluster);
+        assertFalse(deletionCluster.getLongDelDups().contains(deletion));
+        assertTrue(duplicationCluster.getLongDelDups().contains(duplication));
+    }
+
     @Test
     public void testProximityMerge()
     {
